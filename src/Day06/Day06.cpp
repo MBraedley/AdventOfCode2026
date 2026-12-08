@@ -77,5 +77,63 @@ int main()
 
 	utils::PrintResult( diagonals.back(), startTime );
 
+	std::map<std::uint32_t, utils::Pos> grid;
+
+	//// Fill out the rest of the diagonal
+	//while( diagonals.size() < sideLength )
+	//{
+	//	getNextDiagonal( diagonals.back() );
+	//}
+
+	// Fill out the 2 sides that meet at the "first" corner
+	grid.emplace( cornerId, utils::Pos( 0, 0 ) );
+
+	auto placeEdgeLight = [&]( const utils::Pos& lightPos, std::uint32_t lightId ) -> std::optional<std::uint32_t>
+		{
+			grid.emplace( lightId, lightPos );
+
+			const auto& adjacentLights = connections[lightId];
+
+			if( adjacentLights.size() == 2 )
+			{
+				return std::nullopt;
+			}
+
+			for( const auto& id : adjacentLights )
+			{
+				if( !grid.contains( id ) && connections[id].size() < 4 )
+				{
+					return id;
+				}
+			}
+
+			std::unreachable();
+			return std::nullopt;
+		};
+
+	auto top = *connections[cornerId].begin();
+
+	utils::Pos dir( 1, 0 );
+	utils::Pos pos = dir;
+
+	auto nextLight = placeEdgeLight( pos, top );
+	while( nextLight.has_value() )
+	{
+		pos = pos + dir;
+		nextLight = placeEdgeLight( pos, nextLight.value() );
+	}
+
+	auto left = *std::next( connections[cornerId].begin() );
+	dir.X = 0;
+	dir.Y = 1;
+	pos = dir;
+
+	nextLight = placeEdgeLight( pos, left );
+	while( nextLight.has_value() )
+	{
+		pos = pos + dir;
+		nextLight = placeEdgeLight( pos, nextLight.value() );
+	}
+
 	return 0;
 }
