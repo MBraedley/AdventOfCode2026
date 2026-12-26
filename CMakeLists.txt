@@ -37,7 +37,7 @@ int main()
 
     add_executable(${day_name} "src/${day_name}/${day_name}.cpp" "src/${day_name}/${day_name}.h")
     
-    target_link_libraries(${day_name} PUBLIC aoc_utils::Utils ctre::ctre)
+    target_link_libraries(${day_name} PUBLIC aoc_utils::Utils ctre::ctre Eigen3::Eigen)
     
     install(TARGETS ${day_name} DESTINATION "."
         RUNTIME DESTINATION bin
@@ -55,6 +55,7 @@ endfunction()
 
 find_package(ctre)
 find_package(aoc_utils)
+find_package(Eigen3)
 
 add_aoc_day("Day01")
 add_aoc_day("Day02")

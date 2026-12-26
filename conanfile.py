@@ -18,6 +18,7 @@ class AdventOfCode2024(ConanFile):
     def requirements(self):
         self.requires("aoc_utils/[~1]")
         self.requires("ctre/[*]")
+        self.requires("eigen/[*]")
 
     def layout(self):
         cmake_layout(self)

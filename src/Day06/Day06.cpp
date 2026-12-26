@@ -1,6 +1,8 @@
 #include "Day06.h"
 #include "Utils.h"
 
+#include <Eigen/Eigen>
+
 #include <ranges>
 #include <algorithm>
 #include <cassert>
@@ -77,20 +79,21 @@ int main()
 
 	utils::PrintResult( diagonals.back(), startTime );
 
-	std::map<std::uint32_t, utils::Pos> grid;
+	// Part 2
 
-	//// Fill out the rest of the diagonal
-	//while( diagonals.size() < sideLength )
-	//{
-	//	getNextDiagonal( diagonals.back() );
-	//}
+	std::map<std::uint32_t, utils::Pos> mGrid;
+	std::vector<std::vector<std::uint32_t>> vGrid =
+		std::views::repeat(std::views::repeat(std::uint32_t(0), sideLength), sideLength) |
+		std::ranges::to<std::vector<std::vector<std::uint32_t>>>();
 
 	// Fill out the 2 sides that meet at the "first" corner
-	grid.emplace( cornerId, utils::Pos( 0, 0 ) );
+	vGrid[0][0] = cornerId;
+	mGrid.emplace(cornerId, utils::Pos(0, 0));
 
 	auto placeEdgeLight = [&]( const utils::Pos& lightPos, std::uint32_t lightId ) -> std::optional<std::uint32_t>
 		{
-			grid.emplace( lightId, lightPos );
+			vGrid[lightPos.Y][lightPos.X] = lightId;
+			mGrid.emplace( lightId, lightPos );
 
 			const auto& adjacentLights = connections[lightId];
 
@@ -101,7 +104,7 @@ int main()
 
 			for( const auto& id : adjacentLights )
 			{
-				if( !grid.contains( id ) && connections[id].size() < 4 )
+				if( !mGrid.contains( id ) && connections[id].size() < 4 )
 				{
 					return id;
 				}
@@ -134,6 +137,76 @@ int main()
 		pos = pos + dir;
 		nextLight = placeEdgeLight( pos, nextLight.value() );
 	}
+
+	// Fill in the rest of the grid
+
+	auto placeAdjacentLight = [&](std::uint32_t left, std::uint32_t top, const utils::Pos& lightPos)
+		{
+			const auto& lAd = connections[left];
+			const auto& tAd = connections[top];
+
+			std::vector<std::uint32_t> nextAd;
+
+			std::set_intersection(lAd.begin(), lAd.end(), tAd.begin(), tAd.end(), std::back_inserter(nextAd));
+
+			assert(nextAd.size() == 1 || nextAd.size() == 2);
+
+			for (auto id : nextAd)
+			{
+				if (!mGrid.contains(id))
+				{
+					vGrid[lightPos.Y][lightPos.X] = id;
+					mGrid.emplace(id, lightPos);
+					return;
+				}
+			}
+		};
+
+	for (std::uint32_t y = 1; y < sideLength; y++)
+	{
+		for (std::uint32_t x = 1; x < sideLength; x++)
+		{
+			auto left = vGrid[y][x - 1];
+			auto top = vGrid[y - 1][x];
+			placeAdjacentLight(left, top, { x, y });
+		}
+	}
+
+	// Calculate the transform matrix
+
+	Eigen::Matrix<double, 6, 6> coeff;
+	coeff <<
+		mGrid[1].X, mGrid[1].Y, 1, 0, 0, 0,
+		mGrid[2].X, mGrid[2].Y, 1, 0, 0, 0,
+		mGrid[3].X, mGrid[3].Y, 1, 0, 0, 0,
+		0, 0, 0, mGrid[1].X, mGrid[1].Y, 1,
+		0, 0, 0, mGrid[2].X, mGrid[2].Y, 1,
+		0, 0, 0, mGrid[3].X, mGrid[3].Y, 1;
+
+	assert(coeff.determinant() != 0);
+
+	auto invCoeff = coeff.inverse();
+
+	Eigen::Vector<double, 6> finalLoc;
+	finalLoc <<
+		47,
+		29,
+		56,
+		30,
+		59,
+		35;
+
+	Eigen::Vector<double, 6> transformVals = invCoeff * finalLoc;
+
+	Eigen::Matrix<double,2,3> transform;
+	transform << transformVals(0), transformVals(1), transformVals(2), transformVals(3), transformVals(4), transformVals(5);
+
+	Eigen::Vector3d targetStart;
+	targetStart << mGrid[2026].X, mGrid[2026].Y, 1;
+
+	auto targetEnd = transform * targetStart;
+
+	utils::PrintResult(targetEnd, startTime);
 
 	return 0;
 }
