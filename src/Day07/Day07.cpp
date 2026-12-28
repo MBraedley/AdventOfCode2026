@@ -16,139 +16,149 @@ int main()
 	std::deque<std::string> directions = input | std::ranges::to<std::deque<std::string>>();
 	std::map<std::string, utils::Pos> waypoints;
 
-	std::deque<std::string> derivedDirs;
-
-	std::sort(directions.begin(), directions.end(), [&](const std::string& lhs, const std::string& rhs)
-	{
-		if (lhs.contains("at"))
+	auto sortAlgo = [&](const std::string& lhs, const std::string& rhs)
 		{
-			if (rhs.contains("at"))
+			if (lhs.contains("at"))
 			{
-				return lhs < rhs;
-			}
-			else
-			{
-				return true;
-			}
-		}
-		else if (rhs.contains("at"))
-		{
-			return false;
-		}
-		
-		if (lhs.contains("from"))
-		{
-			if(rhs.contains("from"))
-			{
-				return lhs < rhs;
-			}
-			else
-			{
-				return true;
-			}
-		}
-		else if (rhs.contains("from"))
-		{
-			return false;
-		}
-
-		if (lhs.contains("between"))
-		{
-			if (rhs.contains("between"))
-			{
-				return lhs < rhs;
-			}
-			else
-			{
-				return true;
-			}
-		}
-		else if (rhs.contains("between"))
-		{
-			return false;
-		}
-
-		return lhs < rhs;
-	});
-
-	auto directionsCopy = directions;
-
-	do
-	{
-		derivedDirs.clear();
-		auto pairs = directionsCopy | std::views::adjacent<2>;
-		for (const auto& [lhs, rhs] : pairs)
-		{
-			auto lTokens = utils::Tokenize(lhs, ' ');
-			auto rTokens = utils::Tokenize(rhs, ' ');
-
-			if (lTokens[0] == rTokens[0])
-			{
-				if (lTokens[2] == rTokens[2] && lhs.contains("from") && rhs.contains("from") && lTokens[4] != rTokens[4])
+				if (rhs.contains("at"))
 				{
-					std::stringstream sstrm1;
-					sstrm1 << lTokens[4] << " is +0,+0 from " << rTokens[4];
-
-					if (auto str = sstrm1.str(); !std::ranges::contains(derivedDirs, str) && !std::ranges::contains(directions, str))
-					{
-						derivedDirs.push_back(str);
-					}
-
-					std::stringstream sstrm2;
-					sstrm2 << rTokens[4] << " is +0,+0 from " << lTokens[4];
-
-					if (auto str = sstrm2.str(); !std::ranges::contains(derivedDirs, str) && !std::ranges::contains(directions, str))
-					{
-						derivedDirs.push_back(str);
-					}
+					return lhs < rhs;
 				}
-				else if (lhs.contains("between") && rhs.contains("between"))
+				else
 				{
-					if (lTokens[3] == rTokens[3])
+					return true;
+				}
+			}
+			else if (rhs.contains("at"))
+			{
+				return false;
+			}
+
+			if (lhs.contains("from"))
+			{
+				if (rhs.contains("from"))
+				{
+					return lhs < rhs;
+				}
+				else
+				{
+					return true;
+				}
+			}
+			else if (rhs.contains("from"))
+			{
+				return false;
+			}
+
+			if (lhs.contains("between"))
+			{
+				if (rhs.contains("between"))
+				{
+					return lhs < rhs;
+				}
+				else
+				{
+					return true;
+				}
+			}
+			else if (rhs.contains("between"))
+			{
+				return false;
+			}
+
+			return lhs < rhs;
+		};
+
+	std::sort(directions.begin(), directions.end(), sortAlgo);
+
+	auto findAliases = [&]()
+		{
+			std::vector<std::pair<std::string, std::string>> aliases;
+
+			do
+			{
+				aliases.clear();
+				auto pairs = directions | std::views::adjacent<2>;
+				for (const auto& [lhs, rhs] : pairs)
+				{
+					if (lhs != rhs)
 					{
-						std::stringstream sstrm1;
-						sstrm1 << lTokens[5] << " is +0,+0 from " << rTokens[5];
+						auto lTokens = utils::Tokenize(lhs, ' ');
+						auto rTokens = utils::Tokenize(rhs, ' ');
 
-						if (auto str = sstrm1.str(); !std::ranges::contains(derivedDirs, str) && !std::ranges::contains(directions, str))
+						if (lTokens[0] == rTokens[0])
 						{
-							derivedDirs.push_back(str);
-						}
-
-						std::stringstream sstrm2;
-						sstrm2 << rTokens[5] << " is +0,+0 from " << lTokens[5];
-
-						if (auto str = sstrm2.str(); !std::ranges::contains(derivedDirs, str) && !std::ranges::contains(directions, str))
-						{
-							derivedDirs.push_back(str);
-						}
-					}
-					else if (lTokens[5] == rTokens[5])
-					{
-						std::stringstream sstrm1;
-						sstrm1 << lTokens[3] << " is +0,+0 from " << rTokens[3];
-
-						if (auto str = sstrm1.str(); !std::ranges::contains(derivedDirs, str) && !std::ranges::contains(directions, str))
-						{
-							derivedDirs.push_back(str);
-						}
-
-						std::stringstream sstrm2;
-						sstrm2 << rTokens[3] << " is +0,+0 from " << lTokens[3];
-
-						if (auto str = sstrm2.str(); !std::ranges::contains(derivedDirs, str) && !std::ranges::contains(directions, str))
-						{
-							derivedDirs.push_back(str);
+							if (lTokens[2] == rTokens[2] && lhs.contains("from") && rhs.contains("from") && lTokens[4] != rTokens[4])
+							{
+								aliases.push_back(std::make_pair(lTokens[4], rTokens[4]));
+							}
+							else if (lhs.contains("between") && rhs.contains("between"))
+							{
+								if (lTokens[3] == rTokens[3])
+								{
+									aliases.push_back(std::make_pair(lTokens[5], rTokens[5]));
+								}
+								else if (lTokens[5] == rTokens[5])
+								{
+									aliases.push_back(std::make_pair(lTokens[3], rTokens[3]));
+								}
+								else if (lTokens[3] == rTokens[5] && lTokens[5] != rTokens[3])
+								{
+									aliases.push_back(std::make_pair(lTokens[5], rTokens[3]));
+								}
+								else if (lTokens[5] == rTokens[3] && lTokens[3] != rTokens[5])
+								{
+									aliases.push_back(std::make_pair(lTokens[3], rTokens[5]));
+								}
+							}
 						}
 					}
 				}
-			}
-		}
 
-		std::sort(derivedDirs.begin(), derivedDirs.end());
-		directionsCopy = derivedDirs;
-		directions.append_range(derivedDirs);
-	} while ( !derivedDirs.empty());
+				for (std::string& dir : directions)
+				{
+					for (auto [lhs, rhs] : aliases)
+					{
+						if (lhs == "SHOVEL" || lhs == "X")
+						{
+							std::swap(lhs, rhs);
+						}
 
+						if (auto pos = dir.find(lhs); pos != std::string::npos)
+						{
+							dir.replace(pos, lhs.size(), rhs);
+						}
+					}
+				}
+
+				std::sort(directions.begin(), directions.end(), sortAlgo);
+				auto [first, last] = std::ranges::unique(directions, [](const std::string& lhs, const std::string& rhs)
+					{
+						if (lhs == rhs)
+						{
+							return true;
+						}
+
+						if (lhs.contains("between") && rhs.contains("between"))
+						{
+							auto lTokens = utils::Tokenize(lhs, ' ');
+							auto rTokens = utils::Tokenize(rhs, ' ');
+
+							if (lTokens[0] == rTokens[0] && lTokens[3] == rTokens[5] && lTokens[5] == rTokens[3])
+							{
+								return true;
+							}
+						}
+
+						return false;
+					});
+
+				directions.erase(first, last);
+
+			} while (!aliases.empty());
+		};
+
+	findAliases();
 
 	auto processDir = [&]()
 		{
@@ -226,7 +236,150 @@ int main()
 
 	while (!waypoints.contains("X"))
 	{
-		processDir();
+		//See if we can figure out some more points
+		std::sort(directions.begin(), directions.end(), sortAlgo);
+
+		findAliases();
+
+		auto betweens = directions | std::views::filter([](const auto& val) { return val.contains("between"); });
+		std::deque<std::string> newDirections;
+		for (const auto& dir : betweens)
+		{
+			auto tokens = utils::Tokenize(dir, ' ');
+			const auto& pointA = tokens[0];
+			const auto& pointB = tokens[3];
+			const auto& pointC = tokens[5];
+
+			if (waypoints.contains(pointA))
+			{
+				auto iter = std::ranges::find_if(directions, [&](const std::string& dir) -> bool
+					{
+						return dir.contains(pointB) && dir.contains(pointC) && dir.contains("from");
+					});
+
+				if (iter != directions.end())
+				{
+					auto tokens2 = utils::Tokenize(*iter, ' ');
+
+					std::int32_t x, y;
+					char comma;
+					std::stringstream sstrm(tokens2[2]);
+					sstrm >> x >> comma >> y;
+					x /= 2;
+					y /= 2;
+				
+					if (tokens2[0] == pointB)
+					{
+						std::stringstream sstrm1;
+						sstrm1 << std::showpos << pointA << " is " << x << "," << y << " from " << pointB;
+						newDirections.push_back(sstrm1.str());
+
+						std::stringstream sstrm2;
+						sstrm2 << std::showpos << pointC << " is " << x << "," << y << " from " << pointA;
+						newDirections.push_back(sstrm1.str());
+					}
+					else
+					{
+						std::stringstream sstrm1;
+						sstrm1 << std::showpos << pointA << " is " << x << "," << y << " from " << pointC;
+						newDirections.push_back(sstrm1.str());
+
+						std::stringstream sstrm2;
+						sstrm2 << std::showpos << pointB << " is " << x << "," << y << " from " << pointA;
+						newDirections.push_back(sstrm2.str());
+					}
+				}
+			}
+		
+			if (waypoints.contains(pointB))
+			{
+				auto iter = std::ranges::find_if(directions, [&](const std::string& dir) -> bool
+					{
+						return dir.contains(pointA) && dir.contains(pointC) && dir.contains("from");
+					});
+
+
+				if (iter != directions.end())
+				{
+					auto tokens2 = utils::Tokenize(*iter, ' ');
+
+					std::int32_t x, y;
+					char comma;
+					std::stringstream sstrm(tokens2[2]);
+					sstrm >> x >> comma >> y;
+
+					if (tokens2[0] == pointA)
+					{
+						std::stringstream sstrm1;
+						sstrm1 << std::showpos << pointB << " is " << x << " , " << y << " from " << pointA;
+						newDirections.push_back(sstrm1.str());
+
+						std::stringstream sstrm2;
+						sstrm2 << std::showpos << pointB << " is " << x*2 << " , " << y*2 << " from " << pointC;
+						newDirections.push_back(sstrm2.str());
+					}
+					else
+					{
+						std::stringstream sstrm1;
+						sstrm1 << std::showpos << pointA << " is " << x << " , " << y << " from " << pointB;
+						newDirections.push_back(sstrm1.str());
+
+						std::stringstream sstrm2;
+						sstrm2 << std::showpos << pointC << " is " << x * 2 << " , " << y * 2 << " from " << pointB;
+						newDirections.push_back(sstrm2.str());
+					}
+				}
+			}
+
+			if (waypoints.contains(pointC))
+			{
+				auto iter = std::ranges::find_if(directions, [&](const std::string& dir) -> bool
+					{
+						return dir.contains(pointA) && dir.contains(pointB) && dir.contains("from");
+					});
+
+
+				if (iter != directions.end())
+				{
+					auto tokens2 = utils::Tokenize(*iter, ' ');
+
+					std::int32_t x, y;
+					char comma;
+					std::stringstream sstrm(tokens2[2]);
+					sstrm >> x >> comma >> y;
+
+					if (tokens2[0] == pointA)
+					{
+						std::stringstream sstrm1;
+						sstrm1 << std::showpos << pointC << " is " << x << " , " << y << " from " << pointA;
+						newDirections.push_back(sstrm1.str());
+
+						std::stringstream sstrm2;
+						sstrm2 << std::showpos << pointC << " is " << x * 2 << " , " << y * 2 << " from " << pointB;
+						newDirections.push_back(sstrm2.str());
+					}
+					else
+					{
+						std::stringstream sstrm1;
+						sstrm1 << std::showpos << pointA << " is " << x << " , " << y << " from " << pointC;
+						newDirections.push_back(sstrm1.str());
+
+						std::stringstream sstrm2;
+						sstrm2 << std::showpos << pointB << " is " << x * 2 << " , " << y * 2 << " from " << pointC;
+						newDirections.push_back(sstrm2.str());
+					}
+				}
+			}
+		}
+
+		directions.insert_range(directions.begin(), newDirections);
+
+		std::size_t s = directions.size();
+
+		for (std::size_t i{ 0 }; i < s; i++)
+		{
+			processDir();
+		}
 	}
 
 	utils::PrintResult(waypoints["X"], startTime);
