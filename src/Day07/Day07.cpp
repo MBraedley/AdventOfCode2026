@@ -5,8 +5,6 @@
 
 int main()
 {
-	using namespace std::chrono_literals;
-
 	auto startTime = std::chrono::system_clock::now();
 
 	std::filesystem::path inputFile("Day07_input.txt");
